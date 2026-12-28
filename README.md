@@ -18,19 +18,16 @@ After the module is live, the merchant connects the store from the MessagePolly 
 
 ## Install with Composer
 
-Until the package is on Packagist, add this GitHub repository as a Composer source:
+The package is on Packagist: [messagepolly/polly-magento-extension](https://packagist.org/packages/messagepolly/polly-magento-extension). Run these commands in the Magento root:
 
 ```bash
-composer config repositories.messagepolly vcs https://github.com/MessagePolly/polly-magento-extension
-composer require messagepolly/polly-magento-extension:^1.0
+composer require messagepolly/polly-magento-extension
 bin/magento module:enable MessagePolly_Signals
 bin/magento setup:upgrade
 bin/magento setup:di:compile
 bin/magento setup:static-content:deploy
 bin/magento cache:flush
 ```
-
-When the package is on Packagist, `composer require messagepolly/polly-magento-extension` is enough for the first command pair.
 
 Production-mode stores need compile and static content deploy so Magento can load the new PHP classes and `pixel.js`. Developer-mode stores can skip those two commands.
 
