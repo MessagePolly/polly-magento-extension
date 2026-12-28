@@ -29,8 +29,6 @@ bin/magento setup:static-content:deploy
 bin/magento cache:flush
 ```
 
-Production-mode stores need compile and static content deploy so Magento can load the new PHP classes and `pixel.js`. Developer-mode stores can skip those two commands.
-
 ## Install by copying files
 
 Copy this repository into `app/code/MessagePolly/Signals`, then run the same `bin/magento` commands.
