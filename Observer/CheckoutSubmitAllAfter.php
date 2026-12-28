@@ -7,11 +7,14 @@ use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Quote\Model\Quote;
 use MessagePolly\Signals\Model\EventClient;
+use MessagePolly\Signals\Model\OrderSerializer;
 
 class CheckoutSubmitAllAfter implements ObserverInterface
 {
-    public function __construct(private readonly EventClient $eventClient)
-    {
+    public function __construct(
+        private readonly EventClient $eventClient,
+        private readonly OrderSerializer $serializer
+    ) {
     }
 
     public function execute(Observer $observer): void
@@ -20,15 +23,15 @@ class CheckoutSubmitAllAfter implements ObserverInterface
         if (!$quote instanceof Quote) {
             return;
         }
-        $this->eventClient->send('checkout/started', [
+        $order = $this->serializer->fromQuote($quote);
+        $token = [
             'quote_id' => (string)$quote->getId(),
             'checkout_token' => (string)$quote->getId(),
-        ]);
+            'order' => $order,
+        ];
+        $this->eventClient->send('checkout/started', $token);
         if ($quote->getPayment() && $quote->getPayment()->getMethod()) {
-            $this->eventClient->send('checkout/payment', [
-                'quote_id' => (string)$quote->getId(),
-                'checkout_token' => (string)$quote->getId(),
-            ]);
+            $this->eventClient->send('checkout/payment', $token);
         }
     }
 }

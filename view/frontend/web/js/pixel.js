@@ -55,7 +55,21 @@
     return "fb.1." + Date.now() + "." + fbclid;
   }
 
+  function rememberSessionAttribution() {
+    try {
+      var href = window.location.href || "";
+      if (!getCookie("_mp_landing") && /[?&](fbclid|gclid|gbraid|wbraid)=/.test(href)) {
+        setCookie("_mp_landing", href);
+      }
+      var ref = document.referrer || "";
+      if (!getCookie("_mp_referrer") && ref) {
+        setCookie("_mp_referrer", ref);
+      }
+    } catch (_e) {}
+  }
+
   function captureClickIds() {
+    rememberSessionAttribution();
     for (var i = 0; i < CLICK_ID_KEYS.length; i++) {
       var key = CLICK_ID_KEYS[i];
       var fromUrl = getQueryParam(key);
@@ -102,6 +116,104 @@
     if (!isWhatsApp()) return;
     user_data._mp_wa = "1";
     setCookie("_mp_wa", "1");
+  }
+
+  function readField(selectors) {
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.querySelector(selectors[i]);
+      if (el && el.value && String(el.value).trim()) {
+        return String(el.value).trim();
+      }
+    }
+    return "";
+  }
+
+  function harvestCheckoutUserData() {
+    var em = readField([
+      'input[name="username"]',
+      "#customer-email",
+      'input[name="billing[email]"]',
+      'input[type="email"]',
+    ]);
+    if (em) user_data.em = em;
+    var ph = readField([
+      'input[name="billing[telephone]"]',
+      'input[name="telephone"]',
+      'input[name="shipping[telephone]"]',
+    ]);
+    if (ph) user_data.ph = ph;
+    var fn = readField(['input[name="billing[firstname]"]', 'input[name="firstname"]']);
+    if (fn) user_data.fn = fn;
+    var ln = readField(['input[name="billing[lastname]"]', 'input[name="lastname"]']);
+    if (ln) user_data.ln = ln;
+    var ct = readField(['input[name="billing[city]"]', 'input[name="city"]']);
+    if (ct) user_data.ct = ct;
+    var st = readField([
+      'select[name="billing[region_id]"] option:checked',
+      'input[name="billing[region]"]',
+    ]);
+    if (st) user_data.st = st;
+    var zp = readField(['input[name="billing[postcode]"]', 'input[name="postcode"]']);
+    if (zp) user_data.zp = zp;
+    var country = readField(['select[name="billing[country_id]"]']);
+    if (country) user_data.country = country;
+    var gender = readField([
+      'select[name="gender"]',
+      'input[name="gender"]:checked',
+      'select[name="billing[gender]"]',
+    ]);
+    if (gender) user_data.ge = normalizeGender(gender);
+    var dob = readField(['input[name="dob"]', 'input[name="billing[dob]"]']);
+    if (dob) user_data.db = String(dob).replace(/-/g, "");
+  }
+
+  function normalizeGender(value) {
+    var g = String(value || "").toLowerCase();
+    if (g === "2" || g === "female" || g === "f" || g === "woman") return "f";
+    if (g === "1" || g === "male" || g === "m" || g === "man") return "m";
+    return g;
+  }
+
+  function seedUserDataFromOrder(order) {
+    if (!order) return;
+    if (order.email) user_data.em = order.email;
+    if (order.phone) user_data.ph = order.phone;
+    if (order.firstName) user_data.fn = order.firstName;
+    if (order.lastName) user_data.ln = order.lastName;
+    if (order.city) user_data.ct = order.city;
+    if (order.region) user_data.st = order.region;
+    if (order.postcode) user_data.zp = order.postcode;
+    if (order.country) user_data.country = order.country;
+    if (order.gender) user_data.ge = normalizeGender(order.gender);
+    if (order.dob) user_data.db = String(order.dob).replace(/-/g, "");
+  }
+
+  function cartCustomData(cart) {
+    var items = (cart && cart.items) || [];
+    var contentIds = [];
+    var contents = [];
+    var numItems = 0;
+    var contentType = "product";
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i] || {};
+      var id = item.id || item.sku;
+      var qty = Number(item.quantity || 1);
+      numItems += qty;
+      if (!id) continue;
+      contentIds.push(String(id));
+      if (item.id) contentType = "product_group";
+      var row = { id: String(id), quantity: qty };
+      if (item.price != null && item.price !== "") row.item_price = Number(item.price);
+      contents.push(row);
+    }
+    return {
+      content_ids: contentIds,
+      contents: contents,
+      content_type: contentType,
+      num_items: numItems || (cart && cart.numItems) || 0,
+      currency: (cart && cart.currency) || "USD",
+      value: cart && cart.value != null ? cart.value : undefined,
+    };
   }
 
   function capiUserData() {
@@ -160,6 +272,7 @@
     try {
       captureClickIds();
       rememberWhatsApp();
+      if (cfg.pageType === "checkout") harvestCheckoutUserData();
       maybeBridgeClickIds();
       var eventId = eventIdOverride || uuid();
       sendBrowserBeacon(eventId, eventName);
@@ -207,8 +320,9 @@
   if (cfg.pageType === "product" && cfg.product) {
     sendEvent("ViewContent", {
       content_ids: [cfg.product.id || cfg.product.sku],
-      content_type: "product",
+      content_type: cfg.product.id ? "product_group" : "product",
       content_name: cfg.product.name,
+      content_category: cfg.product.category || "",
       currency: cfg.product.currency || "USD",
       value: cfg.product.price,
     });
@@ -219,7 +333,23 @@
   }
 
   if (cfg.pageType === "checkout") {
-    var icId = sendEvent("InitiateCheckout", { checkout_token: cfg.quoteId });
+    document.addEventListener(
+      "input",
+      function () {
+        harvestCheckoutUserData();
+      },
+      true
+    );
+    document.addEventListener(
+      "change",
+      function () {
+        harvestCheckoutUserData();
+      },
+      true
+    );
+    var icCart = cartCustomData(cfg.cart);
+    icCart.checkout_token = cfg.quoteId;
+    var icId = sendEvent("InitiateCheckout", icCart);
     if (APP_URL && cfg.quoteId) {
       postJson(APP_URL.replace(/\/$/, "") + "/pixel/initiate-checkout-event-id", {
         pixelId: PIXEL,
@@ -234,18 +364,21 @@
   }
 
   if (cfg.pageType === "success" && cfg.order && cfg.order.incrementId) {
+    seedUserDataFromOrder(cfg.order);
     var pending = isPendingPayment(cfg.order.paymentMethod);
+    if (!pending && Number(cfg.order.totalPaid || 0) <= 0) {
+      var state = String(cfg.order.state || "").toLowerCase();
+      pending = state !== "processing" && state !== "complete";
+    }
     var purchaseId = "magento-order-" + cfg.order.incrementId;
-    sendEvent(
-      "Purchase",
-      {
-        content_type: "product",
-        currency: cfg.order.currency || "USD",
-        value: cfg.order.grandTotal,
-        order_id: cfg.order.incrementId,
-      },
-      purchaseId
-    );
+    var purchaseData = cartCustomData({
+      items: cfg.order.items || [],
+      currency: cfg.order.currency,
+      value: cfg.order.grandTotal,
+    });
+    purchaseData.order_id = cfg.order.incrementId;
+    purchaseData.payment_status = pending ? "pending" : "paid";
+    sendEvent("Purchase", purchaseData, purchaseId);
     if (APP_URL) {
       postJson(APP_URL.replace(/\/$/, "") + "/pixel/purchase-event-id", {
         pixelId: PIXEL,
@@ -268,12 +401,16 @@
     var button = target.closest("#product-addtocart-button, .tocart, [data-role=tocart]");
     if (!button) return;
     var product = cfg.product || {};
+    var qtyEl = document.querySelector("#qty, input[name=qty]");
+    var qty = qtyEl && qtyEl.value ? Number(qtyEl.value) || 1 : 1;
     sendEvent("AddToCart", {
       content_ids: [product.id || product.sku].filter(Boolean),
-      content_type: "product",
+      content_type: product.id ? "product_group" : "product",
       content_name: product.name,
+      content_category: product.category || "",
       currency: product.currency || "USD",
       value: product.price,
+      num_items: qty,
     });
   });
 
@@ -284,7 +421,13 @@
       if (!el || !el.name) return;
       var name = String(el.name).toLowerCase();
       if (name.indexOf("payment") !== -1 || name === "payment[method]") {
-        var apId = sendEvent("AddPaymentInfo", { checkout_token: cfg.quoteId });
+        var apCart = cartCustomData(cfg.cart);
+        apCart.checkout_token = cfg.quoteId;
+        var apId = sendEvent("AddPaymentInfo", {
+          checkout_token: cfg.quoteId,
+          currency: apCart.currency,
+          value: apCart.value,
+        });
         if (APP_URL && cfg.quoteId) {
           postJson(APP_URL.replace(/\/$/, "") + "/pixel/payment-event-id", {
             pixelId: PIXEL,
