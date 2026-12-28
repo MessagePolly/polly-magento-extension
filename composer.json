@@ -1,10 +1,10 @@
 {
-  "name": "messagepolly/module-signals",
-  "description": "MessagePolly Signals Gateway connector for Magento 2",
+  "name": "messagepolly/polly-magento-extension",
+  "description": "MessagePolly for Magento. Downloadable Magento 2 extension for Signals pixel, commerce events, and store connect.",
   "type": "magento2-module",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "proprietary",
-  "homepage": "https://github.com/MessagePolly/module-signals",
+  "homepage": "https://github.com/MessagePolly/polly-magento-extension",
   "require": {
     "php": "~8.2.0||~8.3.0",
     "magento/framework": "103.0.*"
