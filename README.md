@@ -47,6 +47,22 @@ Add `messagepolly/polly-magento-extension` to the Cloud project `composer.json`,
 
 Connect starts at `{store}/messagepolly/connect/start`. If that URL returns a Magento 404 page, the module is not installed or not enabled yet.
 
+## Update
+
+When Packagist publishes a new version, MessagePolly shows an update notice on the connected Magento store. Update the module in the Magento root. You do not need to disconnect MessagePolly.
+
+Stores on 1.0.3 or later report the installed version at `{store}/messagepolly/module/status`.
+
+```bash
+composer update messagepolly/polly-magento-extension
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+bin/magento setup:static-content:deploy
+bin/magento cache:flush
+```
+
+Adobe Commerce Cloud: bump the package in `composer.json`, commit `composer.lock`, and deploy.
+
 ## After connect
 
 MessagePolly stores the Magento Integration credentials and writes pixel settings under Stores → Configuration → MessagePolly → Signals. Keep the module enabled so the pixel and order events continue to send.
