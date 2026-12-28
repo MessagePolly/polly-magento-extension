@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="sales_order_place_after">
+        <observer name="messagepolly_signals_order_place"
+                  instance="MessagePolly\Signals\Observer\OrderPlaceAfter"/>
+    </event>
+    <event name="sales_order_invoice_pay">
+        <observer name="messagepolly_signals_invoice_pay"
+                  instance="MessagePolly\Signals\Observer\InvoicePay"/>
+    </event>
+    <event name="sales_order_shipment_save_after">
+        <observer name="messagepolly_signals_shipment"
+                  instance="MessagePolly\Signals\Observer\ShipmentSaveAfter"/>
+    </event>
+    <event name="order_cancel_after">
+        <observer name="messagepolly_signals_order_cancel"
+                  instance="MessagePolly\Signals\Observer\OrderCancelAfter"/>
+    </event>
+    <event name="sales_order_creditmemo_save_after">
+        <observer name="messagepolly_signals_creditmemo"
+                  instance="MessagePolly\Signals\Observer\CreditmemoSaveAfter"/>
+    </event>
+    <event name="checkout_submit_all_after">
+        <observer name="messagepolly_signals_checkout_submit"
+                  instance="MessagePolly\Signals\Observer\CheckoutSubmitAllAfter"/>
+    </event>
+</config>

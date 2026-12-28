@@ -1,0 +1,11 @@
+<?php
+/** @var \MessagePolly\Signals\Block\Pixel $block */
+if (!$block->isEnabled()) {
+    return;
+}
+$config = $block->getPixelConfig();
+?>
+<script>
+window.MessagePollyConfig = <?= /* @noEscape */ json_encode($config, JSON_UNESCAPED_SLASHES) ?>;
+</script>
+<script src="<?= $block->escapeUrl($block->getViewFileUrl('MessagePolly_Signals::js/pixel.js')) ?>" defer></script>

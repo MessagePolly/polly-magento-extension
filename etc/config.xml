@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <messagepolly_signals>
+            <general>
+                <enabled>0</enabled>
+                <pixelId></pixelId>
+                <merchantId></merchantId>
+                <appUrl></appUrl>
+                <routingHost>routing.messagepolly.com</routingHost>
+                <eventsApiUrl>https://events-api.polymessage.com/events</eventsApiUrl>
+                <eventSecret backend_model="Magento\Config\Model\Config\Backend\Encrypted"></eventSecret>
+            </general>
+        </messagepolly_signals>
+    </default>
+</config>
