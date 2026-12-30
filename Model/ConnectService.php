@@ -28,7 +28,12 @@ class ConnectService
         'Magento_Customer::customer',
         'Magento_Customer::manage',
         'Magento_Catalog::catalog',
+        'Magento_Catalog::catalog_inventory',
         'Magento_Catalog::products',
+        'Magento_Catalog::categories',
+        'Magento_Catalog::attributes_attributes',
+        // Magento ignores this resource when the multi-source inventory modules are absent.
+        'Magento_InventorySalesApi::stock',
         'Magento_Backend::store',
         'Magento_Config::config',
         'MessagePolly_Signals::config',
@@ -116,6 +121,22 @@ class ConnectService
         }
         $decoded = json_decode($body, true);
         return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Apply the current permissions to an existing integration without changing its credentials.
+     */
+    public function refreshPermissions(): void
+    {
+        $integration = $this->integrationService->findByName(self::INTEGRATION_NAME);
+        if (!$integration->getId() || (int)$integration->getStatus() !== Integration::STATUS_ACTIVE) {
+            return;
+        }
+
+        $this->authorizationService->grantPermissions(
+            (int)$integration->getId(),
+            self::ACL_RESOURCES
+        );
     }
 
     public function revoke(): void

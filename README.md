@@ -53,6 +53,8 @@ When Packagist publishes a new version, MessagePolly shows an update notice on t
 
 Stores on 1.0.3 or later report the installed version at `{store}/messagepolly/module/status`.
 
+Version 1.0.4 adds category, inventory, and product attribute permissions for catalogue sync. `bin/magento setup:upgrade` applies them to stores that are already connected.
+
 ```bash
 composer update messagepolly/polly-magento-extension
 bin/magento setup:upgrade
